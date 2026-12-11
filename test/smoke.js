@@ -117,9 +117,21 @@ async function run({ win, smoke, tip, toast, menuItems, menuAct, cfg, setGame, c
   await waitFor(() => page("document.body.classList.contains('locked')"), 'locked');
   assert.equal(await page("getComputedStyle(document.querySelector('.head')).visibility"), 'hidden');
   assert.equal(await page("getComputedStyle(document.querySelector('.panel')).backgroundColor"), 'rgba(0, 0, 0, 0)');
+  // the green aura only where every work is finished (옷감 2/2), not a partly finished one (금속 3/7)
+  assert.deepEqual(await page("[...document.querySelectorAll('.tile.alldone')].map((t) => t.dataset.facility)"), ['옷감 가공 시설']);
   await capture(win, 'locked-sum-v');
+  menuAct('lock-small');
+  assert.equal(cfg().lockSmall, true);
+  await waitFor(() => page("[...document.querySelectorAll('.tile')].filter((t) => getComputedStyle(t).display !== 'none').length === 4"), 'empty facilities folded (summary)');
+  await capture(win, 'locked-sum-v-trim');
   menuAct('summary');
   await waitFor(() => page("document.querySelectorAll('.fac').length === 6"), 'rows again');
+  await waitFor(() => page("[...document.querySelectorAll('.fac')].filter((t) => getComputedStyle(t).display !== 'none').map((f) => f.dataset.facility).join() === '금속 가공 시설,목재 가공 시설,옷감 가공 시설,약품 가공 시설'"), 'empty facilities folded');
+  // the window follows the shorter list
+  await waitFor(async () => Math.abs(win.getBounds().height - await page("Math.ceil(document.querySelector('#box').getBoundingClientRect().height)")) <= 1, 'window = folded list');
+  await capture(win, 'locked-full-v-trim');
+  menuAct('lock-small');
+  await waitFor(() => page("[...document.querySelectorAll('.fac')].every((f) => getComputedStyle(f).display !== 'none')"), 'unfolded');
   await capture(win, 'locked-full-v');
   win.webContents.send('queue-state', { type: 'lock', on: true, state: 'locked', hint: 'big', wiggle: 1, axis: 'x', faded: false, dim: 0.5, side: 'right' });
   await waitFor(() => page("!document.querySelector('#lockhint').hidden && document.querySelector('#lockhint').classList.contains('big')"), 'shake hint');
@@ -128,13 +140,14 @@ async function run({ win, smoke, tip, toast, menuItems, menuAct, cfg, setGame, c
   await waitFor(() => page("!document.body.classList.contains('locked')"), 'unlocked');
   assert.equal(await page("getComputedStyle(document.querySelector('.head')).visibility"), 'visible');
 
-  // 잠금 때 작게: the facilities in use, finished/all lit
-  win.webContents.send('queue-state', { type: 'mini', on: true });
-  await waitFor(() => page("document.body.classList.contains('mini') && !document.querySelector('#mini').hidden"), 'small line');
-  assert.deepEqual(await page("[...document.querySelectorAll('#mini .cell b')].map((b) => b.textContent).map((t) => t.replace(/\\d+분/, 'N분'))"), ['3/7', 'N분', '2/2', 'N분']);
-  await capture(win, 'mini');
-  win.webContents.send('queue-state', { type: 'mini', on: false });
-  await waitFor(() => page("!document.body.classList.contains('mini')"), 'small line off');
+  // 잠금 때 작게 folds only while locked: open, every row shows; the one-line view is gone (user 12-11)
+  menuAct('lock-small');
+  await waitFor(() => page("document.body.classList.contains('trim')"), 'trim on');
+  assert.equal(await page("[...document.querySelectorAll('.fac')].every((f) => getComputedStyle(f).display !== 'none')"), true);
+  assert.equal(await page("document.querySelector('#mini')"), null);
+  assert.deepEqual(await page("[...document.querySelectorAll('.fac.alldone')].map((t) => t.dataset.facility)"), ['옷감 가공 시설']);
+  menuAct('lock-small');
+  assert.equal(menuItems().find((i) => i.id === 'lock-small').tip, '잠긴 동안 대기열이 빈 시설은 접습니다');
 
   // docking: the content gathers to the docked side (shared/hang.js -> body[data-hang])
   for (const [dock, side] of [['left', 'left'], ['top', 'center'], ['right', 'right']]) {

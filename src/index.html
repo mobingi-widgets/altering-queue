@@ -8,14 +8,12 @@
 <link rel="stylesheet" href="shared/lock.css">
 <link rel="stylesheet" href="style.css">
 <script src="shared/hitrects.js" defer></script>
-<script src="shared/lock-ui.js" data-bound=".head,.panel,#mini" data-small="#menu" data-button=".head" defer></script>
+<script src="shared/lock-ui.js" data-bound=".head,.panel" data-small="#menu" data-button=".head" defer></script>
 <script src="item-icons.js" defer></script>
 <script src="renderer.js" defer></script>
 </head>
 <body data-hang="right">
 <svg width="0" height="0" class="defs" aria-hidden="true" focusable="false">
-  <!-- the app's mark: an anvil (one colour, the overlays' silhouette look) -->
-  <symbol id="i-anvil" viewBox="0 0 24 24"><path fill="currentColor" d="M2 6h15c0 3-2 5-5 5h-1l2 5h3v3H6v-3h3l2-5H8C4.7 11 2 9 2 6zM18 6h4v2c-1.8 0-3-.6-4-2z"/></symbol>
   <defs>
     <g id="plug" fill="currentColor">
       <rect x="0" y="8.2" width="7" height="1.6" rx="0.8"/>
@@ -27,17 +25,6 @@
     <clipPath id="plug-right"><path d="M 26 -2 H 12 L 12.7 3 11.4 7 13 9.7 11 12.6 12.2 20 H 26 Z"/></clipPath>
   </defs>
 </svg>
-<!-- 잠금 때 작게 (☰): locked, one line on a soft shadow - the app's mark, then each facility in use -->
-<div id="mini" class="tipm" data-lock-compact="흔들어 해제" hidden>
-  <span class="row" data-lock-fade>
-    <svg class="ic mark" aria-hidden="true"><use href="#i-anvil"/></svg>
-    <span id="mini-cells"></span>
-    <span class="lost"><svg class="plug" viewBox="20 8 120 46" aria-hidden="true">
-      <g transform="translate(69 30) rotate(20) scale(3.8) translate(-12 -9)"><use href="#plug" clip-path="url(#plug-left)"/></g>
-      <g transform="translate(85 34) rotate(-24) scale(3.8) translate(-12 -9)"><use href="#plug" clip-path="url(#plug-right)"/></g>
-    </svg>커넥터 연결 끊김</span>
-  </span>
-</div>
 <main id="root">
   <div id="box">
     <header class="head">

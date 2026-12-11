@@ -14,7 +14,7 @@ body { color: var(--white); font: 700 12px/1.4 "Malgun Gothic", "Segoe UI", syst
 button { color: inherit; font: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
 button:focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; }
 [hidden] { display: none !important; }
-.pill, .panel, #mini {
+.pill, .panel {
   text-shadow: -1px -1px 0 rgba(0,0,0,.75), 1px -1px 0 rgba(0,0,0,.75), -1px 1px 0 rgba(0,0,0,.75),
                1px 1px 0 rgba(0,0,0,.75), 0 0 4px rgba(0,0,0,.6);
 }
@@ -42,9 +42,17 @@ body[data-hang="center"] .head { justify-content: center; }
   background: #4fd68f; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
 .panel { padding: 6px; background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: 0 0 10px 10px; }
 
-/* locked, the full view (not 잠금 때 작게 - user 12-11): the queues only - no head, no panel behind them */
-body.locked:not(.mini) .head { visibility: hidden; }
-body.locked:not(.mini) .panel { background: transparent; border-color: transparent; }
+/* locked (user 12-11): the queues only - no head, no panel behind them; each row on a soft shadow of its own, the green
+   aura only where every work there is finished (a partly finished one is not lit - it looked like the whole list lit
+   up); ☰ 잠금 때 작게 (body.trim): the empty facilities fold away, in the view and layout chosen */
+body.locked .head { visibility: hidden; }
+body.locked .panel { background: transparent; border-color: transparent; }
+body.locked .fac, body.locked .tile {
+  border-color: transparent !important;
+  background: radial-gradient(ellipse closest-side at center, rgba(10,12,16,.62) 0%, rgba(10,12,16,.42) 62%, rgba(10,12,16,0) 100%) !important; }
+body.locked .alldone {
+  background: radial-gradient(ellipse closest-side at center, rgba(79,214,143,.42) 0%, rgba(40,110,74,.36) 55%, rgba(10,12,16,0) 100%) !important; }
+body.locked.trim .empty { display: none; }
 
 /* ------------------------------------------------------------------ rings: a track, the arc of a running work */
 .track { position: absolute; inset: 0; }
@@ -107,26 +115,3 @@ body.locked:not(.mini) .panel { background: transparent; border-color: transpare
 #blank { padding: 30px 60px; color: var(--muted); font-size: 22px; text-align: center; opacity: .7; }
 #offline { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 18px 40px 16px; color: #b9c0cb; font-size: 12px; font-weight: 600; }
 #offline svg { display: block; width: 120px; height: auto; color: #8d9199; }
-
-/* 잠금 때 작게: one line on a soft shadow (no box) - [모루] [item] 3/7 [item] 11분 ... */
-body.mini #root { display: none; }
-#mini { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 12px;
-  font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--white);
-  background: radial-gradient(ellipse closest-side at center, rgba(10,12,16,.7) 0%, rgba(10,12,16,.5) 60%, rgba(10,12,16,0) 100%); }
-body[data-hang="left"] #mini { justify-content: flex-start; }
-body[data-hang="center"] #mini { justify-content: center; }
-#mini .row { display: inline-flex; align-items: center; gap: 9px; }
-#mini .mark { width: 15px; height: 15px; flex: none; color: var(--accent); }
-#mini-cells { display: inline-flex; align-items: center; gap: 9px; }
-#mini .cell { display: inline-flex; align-items: center; gap: 3px; }
-#mini .cell svg { width: 17px; height: 17px; }
-#mini .cell b { color: var(--soft); }
-#mini .cell.ready b { color: var(--done); }
-#mini .cell.idle { opacity: .45; }
-#mini .lost { display: none; align-items: center; gap: 5px; color: #b9c0cb; }
-#mini .lost .plug { width: 52px; height: 20px; color: #8d9199; flex: none; }
-#mini.lost #mini-cells { display: none; }
-#mini.lost .lost { display: inline-flex; }
-body.mini #lockhint.big.compact { flex-direction: row; gap: 6px; font-size: 11px; background: none; }
-body.mini #lockhint.big.compact .lk { font-size: 16px; }
-body.mini.lock-big #mini .row { opacity: 0; }

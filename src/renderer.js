@@ -8,7 +8,6 @@ const $ = (id) => document.getElementById(id);
 const LIMIT = 7;
 const NS = 'http://www.w3.org/2000/svg';
 let state = { phase: 'loading', facilities: [], readAt: 0, summary: false, layout: 'v', collecting: null };
-let mini = false;
 let tipTarget = null;
 const live = [];            // what changes with the clock: [update(elapsed s)] of the drawn view
 
@@ -104,6 +103,8 @@ function clickable(el, f) {
   el.classList.toggle('ready', canCollect(f));
   el.classList.toggle('busy', state.collecting === f.facility);
   el.classList.toggle('empty', !f.works.length);
+  // locked (style.css): every work finished -> the green aura; the queue empty -> folded with 잠금 때 빈 시설 접기
+  el.classList.toggle('alldone', f.works.length > 0 && f.done === f.works.length);
   el.onclick = () => { if (canCollect(f)) api.send('collect', f.facility); };
 }
 
@@ -159,32 +160,6 @@ function tile(f, vertical) {
   return el;
 }
 
-// 잠금 때 작게: the facilities in use - the item, then finished/all (lit) or the time to the next end; idle ones 흐리게
-function renderMini() {
-  const box = $('mini-cells');
-  box.replaceChildren();
-  const lost = state.phase === 'off' || state.phase === 'error';
-  $('mini').classList.toggle('lost', lost);
-  $('mini').tipModel = lost ? { title: 'AI 커넥터 연결 끊김', lines: [state.error || ''] } : { title: '가공 대기열' };
-  const used = state.facilities.filter((f) => f.works.length);
-  for (const f of used) {
-    const shown = f.works.find((w) => w.state === 'run') ?? f.works[0];
-    const cell = document.createElement('span');
-    cell.className = 'cell' + (f.done ? ' ready' : f.running ? '' : ' idle');
-    cell.insertAdjacentHTML('beforeend', icon(shown.name, 17));
-    const b = document.createElement('b');
-    cell.append(b);
-    live.push((e) => { b.textContent = f.done ? `${f.done}/${f.works.length}` : f.next != null ? short(Math.max(0, f.next - e)) : '—'; });
-    box.append(cell);
-  }
-  if (!used.length && state.phase === 'ready') {
-    const cell = document.createElement('span');
-    cell.className = 'cell idle';
-    cell.innerHTML = '<b>—</b>';
-    box.append(cell);
-  }
-}
-
 function render() {
   live.length = 0;
   showTip(null);
@@ -196,12 +171,12 @@ function render() {
   $('blank').hidden = off || state.phase !== 'loading' || !!state.readAt;
   $('blank').tipModel = { title: '읽는 중' };
   list.hidden = off || !state.readAt;
+  document.body.classList.toggle('trim', !!state.trim);
   if (!list.hidden) {
     const layout = ['v', 'h', 'g'].includes(state.layout) ? state.layout : 'v';
     list.className = state.summary ? `sum ${layout}` : `list ${layout}`;
     for (const f of state.facilities) list.append(state.summary ? tile(f, layout === 'v') : row(f));
   }
-  renderMini();
   tick();
   measure();
 }
@@ -214,13 +189,11 @@ setInterval(tick, 1000);
 
 // ------------------------------------------------------------------ the window's size: what shows, measured
 function measure() {
-  const el = mini ? $('mini').querySelector('.row') : $('box');
-  const r = el.getBoundingClientRect();
+  const r = $('box').getBoundingClientRect();
   if (!r.width || !r.height) return;
-  api.send('size', mini ? { mini: true, w: r.width + 28, h: 30 } : { w: r.width, h: r.height });
+  api.send('size', { w: r.width, h: r.height });
 }
 new ResizeObserver(measure).observe($('box'));
-new ResizeObserver(measure).observe($('mini'));
 
 // ------------------------------------------------------------------ tooltips, the ☰
 function showTip(target) {
@@ -249,19 +222,10 @@ menu.onpointermove = (event) => {
 menu.onpointerup = menu.onpointercancel = () => { if (moved) api.send('drop'); pointer = null; };
 menu.onclick = () => { if (!moved) api.send('menu'); moved = false; };
 
-window.watchHitRects('.head .pill,#lockbtn,.panel,#mini:not([hidden])', (rects) => api.send('hits', rects));
+window.watchHitRects('.head .pill,#lockbtn,.panel', (rects) => api.send('hits', rects));
 api.subscribe((next) => {
   if (next.type === 'lock') { if (next.state !== 'open') showTip(null); return; }
   if (next.type === 'update') { $('menu').classList.toggle('upd', !!next.version); return; }
-  // 잠금 때 작게 on/off (main.js: locked with the option on) - the window is resized there, to the measure
-  if (next.type === 'mini') {
-    mini = !!next.on;
-    document.body.classList.toggle('mini', mini);
-    $('mini').hidden = !mini;
-    showTip(null);
-    measure();
-    return;
-  }
   if (next.type) return;
   state = next;
   render();

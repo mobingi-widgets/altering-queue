@@ -45,9 +45,6 @@ const FIRST = { width: 340, height: 300 };
 const READ_EVERY = 30;          // s between reads (the first mockup, 12-11); the page counts down in between
 const RETRY_MS = 3000;          // no_completed_work right after "finished": once more, quietly (the game catches up)
 const LAYOUTS = ['v', 'h', 'g'];
-// 잠금 때 작게 (☰): locked, one line, on the same edge it is docked to
-const miniNow = () => cfg.lockSmall === true && !!lock?.shrunk() && !!gameRect();
-let miniSent = null;
 const SCALE = { min: 70, max: 150, step: 10 };
 const stepped = (value, range, fallback = 100) => {
   const n = Number(value);
@@ -65,7 +62,7 @@ let interactive = false;
 let overlayZoom = 1;
 let overlayReady = false;
 let hidden = false;
-let size = { full: null, mini: null };      // the page's measures (CSS px)
+let size = null;                            // the page's measure of what shows (CSS px)
 let state = { phase: 'loading', works: [], updatedAt: 0, error: null };
 let lengths = {};                           // facility|product -> s (model.learn; lengths.json)
 const firstSeen = new Map();                // running works with no known length (model.facilities)
@@ -171,9 +168,7 @@ function place() {
     return;
   }
   const area = g ? screen.getDisplayMatching(g).workArea : screen.getPrimaryDisplay().workArea;
-  const mini = miniNow();
-  if (mini !== miniSent) { miniSent = mini; message(win, { type: 'mini', on: mini }); }
-  const css = (mini ? size.mini : size.full) ?? (mini ? { w: 200, h: 30 } : { w: FIRST.width, h: FIRST.height });
+  const css = size ?? { w: FIRST.width, h: FIRST.height };
   const zoom = Math.min(scale(), area.width / css.w, area.height / css.h);
   if (zoom !== overlayZoom) {
     overlayZoom = zoom;
@@ -207,7 +202,7 @@ function message(window, payload) {
 const facilities = () => model.facilities(state.works, lengths, firstSeen);
 function publishState() {
   message(win, { phase: state.phase, error: state.error, readAt: state.updatedAt, facilities: facilities(), collecting,
-    summary: cfg.summary === true, layout: cfg.layout });
+    summary: cfg.summary === true, layout: cfg.layout, trim: cfg.lockSmall === true });
 }
 
 // one read (autoread.js decides when): kind 'start' | 'auto' | 'unlock' | 'manual' | 'recover' | 'due' | 'collected'
@@ -373,7 +368,7 @@ function menuItems() {
     { id: 'lock-toggle', type: 'toggle', label: '자동 잠금', on: cfg.lock === true,
       tip: '오버레이 밖에서 3초 뒤 잠깁니다. 오버레이 위에서 마우스를 흔들면 풉니다.' },
     { id: 'lock-small', type: 'toggle', label: '잠금 때 작게', on: cfg.lockSmall === true,
-      tip: '잠긴 동안 한 줄로 — 쓰는 시설만' },
+      tip: '잠긴 동안 대기열이 빈 시설은 접습니다' },
     ...(toast?.menuItems() ?? []),
     { id: 'nogame', type: 'segment', label: '게임 없을 때', tip: '게임 창을 찾지 못할 때 — 숨김: 트레이 아이콘만 · 창: 그대로 표시',
       options: [['hide', '숨김'], ['window', '창']].map(([id, label]) => ({ id, label, on: cfg.noGame === id })) },
@@ -404,7 +399,7 @@ function menuAct(id, option) {
     if (LAYOUTS.includes(option)) { saveCfg({ layout: option }); publishState(); }
     return true;
   }
-  if (id === 'lock-small') { saveCfg({ lockSmall: cfg.lockSmall !== true }); place(); return true; }
+  if (id === 'lock-small') { saveCfg({ lockSmall: cfg.lockSmall !== true }); publishState(); return true; }
   if (id === 'lock-release') return lock?.menuAct(id);
   if (id === 'notice') setImmediate(() => void askNotice('view'));
   if (id === 'applog') setImmediate(() => openLog());
@@ -476,9 +471,8 @@ ipcMain.on('queue-ui', (event, action, value) => {
   if (!win || event.sender !== win.webContents) return;
   if (action === 'hits') hit.setRects(value);
   if (action === 'size' && goodSize(value)) {
-    const which = value.mini ? 'mini' : 'full';
     const next = { w: Math.ceil(value.w), h: Math.ceil(value.h) };
-    if (size[which]?.w !== next.w || size[which]?.h !== next.h) { size = { ...size, [which]: next }; place(); }
+    if (size?.w !== next.w || size?.h !== next.h) { size = next; place(); }
   }
   if (action === 'menu') openMenu();
   if (action === 'tip' && !menu?.isOpen() && !lock?.locked()) tip?.show(value);
