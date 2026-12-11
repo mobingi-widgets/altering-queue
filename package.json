@@ -1,6 +1,6 @@
 {
   "name": "altering-queue",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "가공 대기열 — 마비노기 모바일 가공 시설 대기열 오버레이, 클릭해서 시설 수령 (AI 커넥터 무료 명령만)",
   "main": "src/main.js",
@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "electron .",
-    "test": "node --test --test-timeout=120000 --test-force-exit test/model.test.js test/connector.test.js test/words.test.js test/findcli.test.js test/cli-wiring.test.js test/agent-commands.test.js && node test/unit/agent.test.js && node test/zorder-plan.test.js && node test/autostart-host.test.js && node test/autoread.test.js && node test/dialog-place.test.js && node test/hang.test.js && node test/layout.test.js && node test/page.js",
+    "test": "node --test --test-timeout=120000 --test-force-exit test/model.test.js test/connector.test.js test/words.test.js test/icons.test.js test/findcli.test.js test/cli-wiring.test.js test/agent-commands.test.js && node test/unit/agent.test.js && node test/zorder-plan.test.js && node test/autostart-host.test.js && node test/autoread.test.js && node test/dialog-place.test.js && node test/hang.test.js && node test/layout.test.js && node test/page.js",
     "test:page": "node test/page.js"
   },
   "devDependencies": {

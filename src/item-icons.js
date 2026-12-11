@@ -720,7 +720,9 @@
 
   // name + type (the picker's row) -> { g: glyph, a, c } or null
   function iconOf(name, type) {
-    const base = name.replace(/(SS|S|Z)+$/, '').replace(/\+$/, '');
+    let base = name.replace(/(SS|S|Z)+$/, '').replace(/\+$/, '');
+    // the game's queue names some works by their source, '철괴(철 광석)' — the picture is the product's
+    if (type === '가공') base = base.replace(/ ?\([^()]*\)$/, '');
     let hit;
     switch (type) {
       case '데코': return decoOf(base);
