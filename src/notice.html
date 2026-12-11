@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="notice-version" content="1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'sha256-1PKXk10vqcNDlfz2MQiZE/spAWYa3siael28NmywQy0='">
+<title>가공 대기열 — 이용 안내</title>
+<link rel="stylesheet" href="notice.css">
+<!-- Keep these styles in the signed notice so older versions can show them before an update. -->
+<style>
+  main { padding: 18px 22px 14px; word-break: keep-all; }
+  h1 { font-size: 21px; line-height: 1.35; }
+  .lead { margin: 4px 0 12px; }
+  .summary { margin: 0; padding: 2px 14px; border: 1px solid #354253; border-radius: 10px; background: #1b232e; }
+  .summary div { display: grid; grid-template-columns: 4.5em minmax(0, 1fr); gap: 10px; padding: 7px 0; }
+  .summary div + div { border-top: 1px solid #354253; }
+  .summary dt { color: #b9ddff; font-weight: 700; }
+  .summary dd { margin: 0; }
+  h2 { color: #ffd34a; }
+  li { margin: 4px 0; }
+  code { overflow-wrap: anywhere; }
+  footer { flex-wrap: wrap; align-items: center; }
+  footer .ver { color: #a0aab9; }
+  #buttons { flex-wrap: wrap; justify-content: flex-end; }
+  button.primary { background: #126e60; border-color: #248c7b; }
+  button:focus-visible { outline: 2px solid #b9ddff; outline-offset: 2px; }
+  @media (max-width: 370px) {
+    main, footer { padding-left: 14px; padding-right: 14px; }
+    .summary div { grid-template-columns: 1fr; gap: 2px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>가공 대기열을 켜면</h1>
+  <p class="lead">가공 시설의 대기열을 AI 커넥터로 읽어 게임 창 위에 보여 주고, 완료된 시설을 누르면 그 시설에서 받습니다.</p>
+  <dl class="summary">
+    <div>
+      <dt>게임</dt>
+      <dd>게임 창의 위치·크기를 확인하고, AI 커넥터의 무료 명령 두 가지만 씁니다. <b>게임 파일·메모리·통신에는 접근하지 않고, 정령의 날개를 쓰는 명령은 보내지 않습니다.</b></dd>
+    </div>
+    <div>
+      <dt>이 PC</dt>
+      <dd>설정·가공 시간·앱 로그(30일)를 이 PC에만 저장합니다. 읽은 대기열은 저장하지 않습니다.</dd>
+    </div>
+    <div>
+      <dt>외부 연결</dt>
+      <dd>새 버전을 GitHub에서 확인합니다. 그 밖의 접속은 없습니다.</dd>
+    </div>
+  </dl>
+
+  <h2>비공식 팬 도구</h2>
+  <ul>
+    <li>개인이 만들었으며 넥슨과 관계가 없습니다. 있는 그대로 제공되며, 게임 이용 규칙을 지키는 것은 사용자의 책임입니다.</li>
+    <li>아이템 아이콘은 팬이 다시 그린 단순한 그림입니다. 게임 콘텐츠의 권리는 넥슨에 있으며, 문제가 되면 바로 내립니다.</li>
+  </ul>
+
+  <h2>AI 커넥터</h2>
+  <ul>
+    <li>앱을 켤 때, 30초마다, ☰ → <b>다시 읽기</b>를 누를 때 마비노기 모바일의 <code>MabinogiMobile_CLI.exe</code>로 가공 시설별 작업·상태·남은 시간(<code>get_altering_works</code>)을 읽습니다.</li>
+    <li>완료된 작업이 있는 시설을 누를 때만 그 시설에서 받습니다(<code>complete_altering_work</code>). 캐릭터가 시설까지 이동하며, 무료입니다. 잠긴 동안에는 누를 수 없습니다.</li>
+    <li>게임 설정의 "MM AI 에이전트 활성화"가 켜져 있어야 동작하고, 꺼져 있으면 아무것도 하지 않습니다. 켜 둔 동안에는 이 읽기와 받기도 그 기능을 쓰는 것으로 봅니다.</li>
+  </ul>
+
+  <h2>이 PC에 저장하는 정보</h2>
+  <ul>
+    <li><code>%APPDATA%\altering-queue\overlay.json</code> — 화면·알림 설정, 안내 판·동의 시각.</li>
+    <li><code>%APPDATA%\altering-queue\lengths.json</code> — 게임이 보여 준 시설·품목별 가공 시간(진행 표시용).</li>
+    <li>앱 로그 — <code>%APPDATA%\altering-queue\logs\</code>에 30일 보관합니다. 캐릭터 정보는 넣지 않습니다. ☰ → <b>앱 로그 보기</b>에서 볼 수 있습니다.</li>
+    <li>☰ → <b>부팅 시 자동 실행</b>을 켰을 때만 현재 사용자의 Windows 시작 항목 하나(<code>HKCU\Software\Microsoft\Windows\CurrentVersion\Run</code>의 <code>mobingi-altering-queue</code>)를 만듭니다. 처음엔 꺼져 있습니다.</li>
+    <li><code>%APPDATA%\altering-queue\update.log</code> — 업데이트 기록.</li>
+  </ul>
+
+  <h2>접속과 업데이트</h2>
+  <ul>
+    <li>앱을 켤 때와 6시간마다 <code>github.com</code>에서 새 버전을 확인합니다. 사용자가 업데이트를 누르면 <code>release-assets.githubusercontent.com</code> 등 GitHub의 다운로드 서버에서 설치 파일을 받고, 공개키로 서명을 확인한 뒤 설치합니다.</li>
+  </ul>
+
+  <!-- agent-common: the same text in every app (개발담당 1, 12-02) -->
+  <h2>에이전트 창구</h2>
+  <ul>
+    <li data-since="1">이 PC의 AI 에이전트(명령줄 도구 <code>mobingi-agent</code>)가 이 앱의 상태를 읽고 조작할 수 있는 창구를 엽니다. 늘 켜져 있습니다.</li>
+    <li data-since="1">창구는 이 PC 안(<code>127.0.0.1</code>)에서만 열리고, 앱을 켤 때마다 새로 만드는 토큰이 있어야 쓸 수 있습니다. 다른 PC나 웹 브라우저에서는 닿지 않습니다. 주소와 토큰은 <code>%APPDATA%\mobingi-agent\</code>에 두고 앱을 끄면 지웁니다.</li>
+    <li data-since="1">에이전트가 한 일은 앱 로그에 남습니다(누가 · 무엇을 · 결과, 비밀 값은 가림). 이용 안내 동의는 사람만 할 수 있습니다.</li>
+  </ul>
+  <!-- /agent-common -->
+
+  <h2>에이전트 창구 — 이 앱에서</h2>
+  <ul>
+    <li>에이전트는 마지막으로 읽은 가공 대기열을 보고, 다시 읽거나 완료된 시설에서 받을 수 있습니다(받기는 시설을 누른 것과 같음).</li>
+  </ul>
+
+  <h2>다시 보기와 삭제</h2>
+  <ul>
+    <li>☰ → <b>이용 안내 보기</b>에서 다시 볼 수 있습니다.</li>
+    <li>삭제하려면 먼저 ☰ → <b>부팅 시 자동 실행</b>을 끄고, ☰ → 종료 후 프로그램 폴더와 <code>%APPDATA%\altering-queue\</code>를 지웁니다.</li>
+  </ul>
+</main>
+<footer>
+  <span class="ver">이용 안내 1판 · 2026-12-11</span>
+  <span id="buttons"></span>
+</footer>
+<script src="notice.js"></script>
+</body>
+</html>

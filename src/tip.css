@@ -1,0 +1,14 @@
+/* the tooltip window - the overlays' own: bold 11px, a dark rounded box with a soft shadow */
+* { box-sizing: border-box; }
+html, body { margin: 0; background: transparent; overflow: hidden; }
+body { font: 700 11px/1.35 "Malgun Gothic", "Segoe UI", system-ui, sans-serif; color: #e7e3da; user-select: none; }
+#tip { position: absolute; width: max-content; max-width: 320px; padding: 6px 8px;
+  border-radius: 9px; background: rgba(14,17,22,.94); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 4px 14px rgba(0,0,0,.45);
+  overflow-wrap: anywhere; }
+strong { display: block; color: #fff; font-size: 11.5px; margin-bottom: 3px; }
+table { border-collapse: collapse; }
+td { padding: 0 5px 0 0; white-space: nowrap; vertical-align: top; }
+td:first-child { padding-right: 10px; color: #9aa0ad; font-weight: 400; }
+.ic { width: 14px; height: 14px; vertical-align: -3px; margin-right: 3px; }
+p { margin: 2px 0 0; }
+p.note { margin-top: 4px; color: #b9f0cf; }

@@ -1,0 +1,132 @@
+/* 가공 대기열 overlay - the shared overlay look (bold 12px Malgun Gothic with a dark outline, tab pills on the panel's
+   coloured top edge, the translucent rounded panel, the padlock first in the head, ☰ last), then this app's own part:
+   the facilities, their 7 queue slots (or one indicator each - 요약 보기), in three layouts (배치). */
+:root {
+  color-scheme: dark;
+  --white: #ffffff; --soft: #e7e3da; --muted: #9aa0ad; --yellow: #ffd34a;
+  --panel: rgba(16, 19, 25, 0.80); --line: rgba(255, 255, 255, 0.12);
+  --accent: #d9893b;          /* this app's colour (가공 = the forge's orange): the name pill, the panel's edge, a running ring */
+  --done: #4fd68f;            /* finished, ready to collect */
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+body { color: var(--white); font: 700 12px/1.4 "Malgun Gothic", "Segoe UI", system-ui, sans-serif; user-select: none; -webkit-font-smoothing: antialiased; }
+button { color: inherit; font: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--yellow); outline-offset: -2px; }
+[hidden] { display: none !important; }
+.pill, .panel, #mini {
+  text-shadow: -1px -1px 0 rgba(0,0,0,.75), 1px -1px 0 rgba(0,0,0,.75), -1px 1px 0 rgba(0,0,0,.75),
+               1px 1px 0 rgba(0,0,0,.75), 0 0 4px rgba(0,0,0,.6);
+}
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* the window is the size of #box (renderer.js measures it); inside a wider one, the block gathers to the docked side
+   (shared/hang.js: body[data-hang] - left / right docked there, the middle for top / bottom / free) */
+#root { height: 100%; display: flex; align-items: flex-start; }
+#box { display: inline-flex; flex-direction: column; padding: 2px 0 1px; }
+body[data-hang="left"] #root { justify-content: flex-start; }
+body[data-hang="center"] #root { justify-content: center; }
+body[data-hang="right"] #root { justify-content: flex-end; }
+
+/* the head: the padlock (lock-ui.js) first, the name, ☰ last - on the same side as the block */
+.head { display: flex; gap: 3px; align-items: flex-end; justify-content: flex-end; }
+body[data-hang="left"] .head { justify-content: flex-start; }
+body[data-hang="center"] .head { justify-content: center; }
+.pill { padding: 0 9px; border-radius: 8px 8px 0 0; font-size: 11px; line-height: 17px; color: var(--soft); background: rgba(30, 34, 40, .75); white-space: nowrap; }
+.pill.on { background: var(--accent); color: var(--white); }
+.pill.grip { padding: 0 6px; cursor: grab; touch-action: none; }
+.pill.grip:active, body.moving .pill.grip { cursor: grabbing; }
+#menu { position: relative; }
+#menu:hover { color: var(--white); }
+#menu.upd::after { content: ''; position: absolute; top: 1px; right: 1px; width: 6px; height: 6px; border-radius: 50%;
+  background: #4fd68f; box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
+.panel { padding: 6px; background: var(--panel); border: 1px solid var(--line); border-top: 2px solid var(--accent); border-radius: 0 0 10px 10px; }
+
+/* locked, the full view (not 잠금 때 작게 - user 12-11): the queues only - no head, no panel behind them */
+body.locked:not(.mini) .head { visibility: hidden; }
+body.locked:not(.mini) .panel { background: transparent; border-color: transparent; }
+
+/* ------------------------------------------------------------------ rings: a track, the arc of a running work */
+.track { position: absolute; inset: 0; }
+.track circle { fill: none; }
+.track .bg { stroke: rgba(255,255,255,.14); }
+.track .arc { stroke: var(--accent); stroke-linecap: round; }
+.ic { filter: drop-shadow(0 0 1px rgba(0,0,0,.8)); }
+
+/* a queue slot: one work - its item in a small ring */
+.slot { position: relative; width: 26px; height: 26px; flex: none; border-radius: 50%; }
+.slot .ic { position: absolute; left: 6px; top: 6px; width: 14px; height: 14px; }
+.slot .track circle { stroke-width: 2.4; }
+.slot.done .track .bg { stroke: var(--done); }
+.slot.done::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: rgba(79,214,143,.22); }
+.slot.wait .ic { opacity: .5; }
+.slot.wait .track .bg { stroke: rgba(255,255,255,.22); }
+.slot.free .track .bg { stroke: rgba(255,255,255,.2); stroke-dasharray: 2 3; }
+.slot:hover { background: rgba(255,255,255,.14); }
+
+/* a facility (기본 보기): its short name, the 7 slots, the time to the running work's end */
+.fac { display: flex; align-items: center; gap: 2px; padding: 3px 5px; border-radius: 8px; border: 1px solid transparent; background: rgba(255,255,255,.04); color: var(--white); }
+.fac .name { width: 38px; flex: none; font-size: 11.5px; }
+.fac .slots { display: flex; gap: 2px; }
+.fac .num { flex: none; min-width: 40px; text-align: right; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* finished works there: the row is the button (a click collects the facility) */
+.ready { border-color: var(--done) !important; background: rgba(79,214,143,.10) !important; cursor: pointer; }
+.ready:hover { background: rgba(79,214,143,.2) !important; }
+.busy .num { color: var(--soft); }
+.empty { opacity: .45; }
+.list { display: flex; gap: 4px; }
+.list.v { flex-direction: column; }
+.list.h { flex-direction: row; }
+.list.g { display: grid; grid-template-columns: repeat(2, auto); }
+/* 가로: facilities side by side, the slots down */
+.list.h .fac { flex-direction: column; padding: 5px 4px; }
+.list.h .fac .name { width: auto; text-align: center; }
+.list.h .fac .slots { flex-direction: column; }
+.list.h .fac .num { min-width: 0; text-align: center; }
+
+/* 요약 보기: one indicator a facility - the running work's item in a ring, the count of finished ones on it */
+.tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px 4px; min-width: 84px;
+  border-radius: 8px; background: rgba(255,255,255,.04); border: 1px solid transparent; color: var(--soft); }
+.tile .ring { position: relative; width: 40px; height: 40px; flex: none; }
+.tile .ring .ic { position: absolute; left: 8px; top: 8px; width: 24px; height: 24px; }
+.tile .track circle { stroke-width: 3; }
+.tile .name { font-size: 11.5px; color: var(--white); }
+.tile .num { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tile.ready .num { color: var(--soft); }
+.tile .badge { position: absolute; right: -6px; top: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+  background: var(--done); color: #0d1a12; text-shadow: none; font-size: 11px; line-height: 17px; text-align: center; box-shadow: 0 0 0 1.5px rgba(0,0,0,.55); }
+.sum { display: flex; gap: 5px; }
+.sum.v { flex-direction: column; }
+.sum.h { flex-direction: row; }
+.sum.g { display: grid; grid-template-columns: repeat(3, 1fr); }
+/* 세로 요약: the ring, then the name and the numbers beside it */
+.sum.v .tile { flex-direction: row; gap: 8px; padding: 4px 10px 4px 6px; min-width: 150px; }
+.sum.v .tile .txt { display: flex; flex-direction: column; align-items: flex-start; }
+
+/* not read yet / the connector not answering */
+#blank { padding: 30px 60px; color: var(--muted); font-size: 22px; text-align: center; opacity: .7; }
+#offline { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 18px 40px 16px; color: #b9c0cb; font-size: 12px; font-weight: 600; }
+#offline svg { display: block; width: 120px; height: auto; color: #8d9199; }
+
+/* 잠금 때 작게: one line on a soft shadow (no box) - [모루] [item] 3/7 [item] 11분 ... */
+body.mini #root { display: none; }
+#mini { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding: 0 12px;
+  font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--white);
+  background: radial-gradient(ellipse closest-side at center, rgba(10,12,16,.7) 0%, rgba(10,12,16,.5) 60%, rgba(10,12,16,0) 100%); }
+body[data-hang="left"] #mini { justify-content: flex-start; }
+body[data-hang="center"] #mini { justify-content: center; }
+#mini .row { display: inline-flex; align-items: center; gap: 9px; }
+#mini .mark { width: 15px; height: 15px; flex: none; color: var(--accent); }
+#mini-cells { display: inline-flex; align-items: center; gap: 9px; }
+#mini .cell { display: inline-flex; align-items: center; gap: 3px; }
+#mini .cell svg { width: 17px; height: 17px; }
+#mini .cell b { color: var(--soft); }
+#mini .cell.ready b { color: var(--done); }
+#mini .cell.idle { opacity: .45; }
+#mini .lost { display: none; align-items: center; gap: 5px; color: #b9c0cb; }
+#mini .lost .plug { width: 52px; height: 20px; color: #8d9199; flex: none; }
+#mini.lost #mini-cells { display: none; }
+#mini.lost .lost { display: inline-flex; }
+body.mini #lockhint.big.compact { flex-direction: row; gap: 6px; font-size: 11px; background: none; }
+body.mini #lockhint.big.compact .lk { font-size: 16px; }
+body.mini.lock-big #mini .row { opacity: 0; }
