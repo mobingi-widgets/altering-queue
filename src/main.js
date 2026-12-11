@@ -42,7 +42,7 @@ if (smoke) app.setPath('userData', path.dirname(smoke));
 
 // the window is the size of what it shows (the page measures it - 'size'): these until the first measure
 const FIRST = { width: 340, height: 300 };
-const READ_EVERY = 30;          // s between reads (the first mockup, 12-11); the page counts down in between
+const READ_EVERY = 10;          // s between reads (user 12-11: 10 s - while locked, collects and new works in the game show sooner); the page counts down in between
 const RETRY_MS = 3000;          // no_completed_work right after "finished": once more, quietly (the game catches up)
 const LAYOUTS = ['v', 'h', 'g'];
 const SCALE = { min: 70, max: 150, step: 10 };

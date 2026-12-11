@@ -1,5 +1,5 @@
 // when to read the queues again (the same timing as the other overlays' reads). Pure timing - the read itself is main.js refresh().
-//  - every seconds() (가공 대기열: a fixed 30 s - main.js READ_EVERY)
+//  - every seconds() (가공 대기열: a fixed 10 s - main.js READ_EVERY)
 //  - never two reads within COOL_MS of the last one's start: auto / unlock requests are dropped quietly,
 //    a manual one answers how long ago the last read was (main.js says "N초 전 조회했습니다")
 //  - a read still running: every request is dropped (as before)
