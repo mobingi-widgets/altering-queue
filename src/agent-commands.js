@@ -1,6 +1,6 @@
 // agent-commands.js - 가공 대기열's commands on the AI agent channel (common contract: docs/agent-channel-design.md - the
 // server · tokens · audit · common commands are shared/agent.js). No paid commands: the app's only game calls are the
-// free get_altering_works and complete_altering_work.
+// free get_altering_works, get_alterable_items and complete_altering_work.
 //
 // - read: queues (the last read, the times counted down to now)
 // - free: refresh (the app's 5 s cool-down - autoread.js) · collect <facility> (as a click on its row: every finished
@@ -35,17 +35,17 @@ function create(deps) {
 
   return [
     { name: 'queues', kind: 'read', summary: '시설별 가공 대기열: 작업마다 품목 · 상태 · 남은 초(마지막 읽기에서 지금까지 센 값)',
-      returns: '{ readAt, phase, facilities: [{ facility, done, waiting, next, all, works: [{ name, state, left, length }] }] }',
-      notes: ['left = 남은 초(진행 중은 지금까지 줄인 값), length = 한 건의 가공 시간(게임이 보여 준 적이 없으면 null)'],
+      returns: '{ readAt, phase, facilities: [{ facility, slots, done, waiting, next, all, works: [{ name, state, left, length }] }] }',
+      notes: ['slots = 대기열 칸 수(시설 레벨에 따라 2~8, 아직 읽지 못했으면 null)', 'left = 남은 초(진행 중은 지금까지 줄인 값), length = 한 건의 가공 시간(게임이 보여 준 적이 없으면 null)'],
       handler: () => {
         const s = ready();
         const e = Math.max(0, (Date.now() - s.updatedAt) / 1000);
         const down = (n) => (n == null ? null : Math.max(0, Math.round(n - e)));
         return { readAt: new Date(s.updatedAt).toISOString(), phase: s.phase,
-          facilities: deps.facilities().map((f) => ({ facility: f.facility, done: f.done, waiting: f.waiting, next: down(f.next), all: down(f.all),
+          facilities: deps.facilities().map((f) => ({ facility: f.facility, slots: f.slots, done: f.done, waiting: f.waiting, next: down(f.next), all: down(f.all),
             works: f.works.map((w) => ({ name: w.name, state: STATE[w.state], left: w.state === 'run' ? down(w.left) : w.left, length: w.length })) })) };
       } },
-    { name: 'refresh', kind: 'free', summary: '지금 다시 읽기(무료 조회 하나) — 직전 읽기 5초 안이면 하지 않음',
+    { name: 'refresh', kind: 'free', summary: '지금 다시 읽기(무료 조회 둘: 대기열 · 칸 수) — 직전 읽기 5초 안이면 하지 않음',
       returns: '{ status: ok, readAt } | { coolDown: n초 }',
       handler: async () => {
         const r = await deps.read();

@@ -1,6 +1,6 @@
 /* 가공 대기열 overlay - the shared overlay look (bold 12px Malgun Gothic with a dark outline, tab pills on the panel's
    coloured top edge, the translucent rounded panel, the padlock first in the head, ☰ last), then this app's own part:
-   the facilities, their 7 queue slots (or one indicator each - 요약 보기), in three layouts (배치). */
+   the facilities, their queue slots (or one indicator each - 요약 보기), in three layouts (배치). */
 :root {
   color-scheme: dark;
   --white: #ffffff; --soft: #e7e3da; --muted: #9aa0ad; --yellow: #ffd34a;
@@ -72,10 +72,10 @@ body.locked.trim .empty { display: none; }
 .slot.free .track .bg { stroke: rgba(255,255,255,.2); stroke-dasharray: 2 3; }
 .slot:hover { background: rgba(255,255,255,.14); }
 
-/* a facility (기본 보기): its short name, the 7 slots, the time to the running work's end */
+/* a facility (기본 보기): its short name, the slots, the time to the running work's end */
 .fac { display: flex; align-items: center; gap: 2px; padding: 3px 5px; border-radius: 8px; border: 1px solid transparent; background: rgba(255,255,255,.04); color: var(--white); }
 .fac .name { width: 38px; flex: none; font-size: 11.5px; }
-.fac .slots { display: flex; gap: 2px; }
+.fac .slots { display: flex; gap: 2px; min-width: var(--slots); }
 .fac .num { flex: none; min-width: 40px; text-align: right; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* finished works there: the row is the button (a click collects the facility) */
 .ready { border-color: var(--done) !important; background: rgba(79,214,143,.10) !important; cursor: pointer; }
@@ -89,7 +89,7 @@ body.locked.trim .empty { display: none; }
 /* 가로: facilities side by side, the slots down */
 .list.h .fac { flex-direction: column; padding: 5px 4px; }
 .list.h .fac .name { width: auto; text-align: center; }
-.list.h .fac .slots { flex-direction: column; }
+.list.h .fac .slots { flex-direction: column; min-width: 0; min-height: var(--slots); }
 .list.h .fac .num { min-width: 0; text-align: center; }
 
 /* 요약 보기: one indicator a facility - the running work's item in a ring, the count of finished ones on it */

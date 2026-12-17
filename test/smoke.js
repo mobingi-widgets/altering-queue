@@ -38,7 +38,7 @@ const WORKS = model.readWorks({ works: [
 
 async function run({ win, smoke, tip, toast, menuItems, menuAct, cfg, setGame, chooseFixture, setConnector }) {
   const configFile = path.join(path.dirname(smoke), 'overlay.json');
-  assert.equal(JSON.parse(fs.readFileSync(configFile, 'utf8')).notice, 1);         // 이용 안내 1판
+  assert.equal(JSON.parse(fs.readFileSync(configFile, 'utf8')).notice, 2);         // 이용 안내 2판
   assert.equal(win.isFocusable(), false);
   const page = (source) => win.webContents.executeJavaScript(source);
   setGame({ found: true, minimized: false, front: 'game', rect: [0, 0, 1400, 900] });
@@ -51,9 +51,24 @@ async function run({ win, smoke, tip, toast, menuItems, menuAct, cfg, setGame, c
   assert.equal(await page("document.querySelector('#list').hidden"), true);
   await capture(win, 'offline');
 
-  // the queues: 6 rows of 7 slots, the four looks, the row with finished works a button
+  // how many slots is not read yet: the works alone, "7건"; the rows equally long all the same
   chooseFixture({ phase: 'ready', works: WORKS, updatedAt: Date.now(), error: null });
   await waitFor(() => page("document.querySelectorAll('.fac').length === 6"), 'six rows');
+  assert.deepEqual(await page("[...document.querySelectorAll('.fac')].map((f) => f.querySelectorAll('.slot').length)"), [7, 7, 2, 0, 2, 0]);
+  assert.equal(await page("document.querySelectorAll('.slot.free').length"), 0);
+  assert.equal(await page("new Set([...document.querySelectorAll('.slots')].map((s) => s.getBoundingClientRect().width)).size"), 1);
+  await capture(win, 'unread-v');
+  // a facility of level 7 holds 8, of level 1 holds 2
+  const slotsOfLevels = (list) => Object.fromEntries(model.FACILITIES.map((f, i) => [f, list[i]]));
+  chooseFixture({ phase: 'ready', works: WORKS, updatedAt: Date.now(), error: null, slots: slotsOfLevels([8, 8, 8, 2, 5, 7]) });
+  await waitFor(() => page("document.querySelectorAll('.slot.free').length > 0"), 'slots read');
+  assert.deepEqual(await page("[...document.querySelectorAll('.fac')].map((f) => f.querySelectorAll('.slot').length)"), [8, 8, 8, 2, 5, 7]);
+  assert.equal(await page("new Set([...document.querySelectorAll('.slots')].map((s) => s.getBoundingClientRect().width)).size"), 1);
+  await capture(win, 'slots-v');
+
+  // the queues: 6 rows of 7 slots, the four looks, the row with finished works a button
+  chooseFixture({ phase: 'ready', works: WORKS, updatedAt: Date.now(), error: null, slots: slotsOfLevels([7, 7, 7, 7, 7, 7]) });
+  await waitFor(() => page("document.querySelectorAll('.slot.free').length === 24 && document.querySelectorAll('.slot').length === 42"), 'seven each');
   assert.deepEqual(await page("[...document.querySelectorAll('.fac')].map((f) => f.querySelectorAll('.slot').length)"), [7, 7, 7, 7, 7, 7]);
   assert.deepEqual(await page("['done','run','wait','free'].map((k) => document.querySelectorAll('.fac')[0].querySelectorAll('.slot.' + k).length)"), [3, 1, 3, 0]);
   assert.deepEqual(await page("[...document.querySelectorAll('.fac.ready')].map((f) => f.dataset.facility)"), ['금속 가공 시설', '옷감 가공 시설']);

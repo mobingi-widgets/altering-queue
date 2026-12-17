@@ -1,7 +1,7 @@
 // model.js - get_altering_works -> the six facilities and their queues (pure; main.js reads, renderer.js draws).
 //  - The facilities are the game's six, always in this order; a work at a facility not listed here (a new one after a
 //    game update) gets a row of its own after them.
-//  - A facility holds at most LIMIT works (the game refuses an 8th - measured 2026-09-18), run one after another.
+//  - A facility holds 2 - 8 works by its level (slots.js), run one after another.
 //  - A work's length (가공 시간): the game gives a work that has not started its full time as RemainingSeconds, so the
 //    length of a product at a facility is learned from those (measured 12-11: 목재+ 360 s where the client's sheet says
 //    1080 - the sheet's numbers are not what the game runs). A running work whose length was never seen: what it had
@@ -11,7 +11,6 @@
 //    length possible, it is taken as never seen.
 'use strict';
 
-const LIMIT = 7;
 const FACILITIES = ['금속 가공 시설', '목재 가공 시설', '옷감 가공 시설', '가죽 가공 시설', '약품 가공 시설', '식재료 가공 시설'];
 const SHORT = (facility) => facility.replace(/\s*가공 시설$/, '');
 
@@ -76,8 +75,8 @@ function lengthOf(w, queue, lengths, seen, at) {
 }
 
 // the works -> the facilities: { facility, short, works: [{ name, state, left, length }], done, running, waiting,
-// next (s to the running one's end | null), all (s until all end | null) } - left as of the read (the page counts down)
-function facilities(works, lengths = {}, seen = new Map(), at = null) {
+// slots (how many works it holds | null: not read yet), next (s to the running one's end | null), all (s until all end | null) } - left as of the read (the page counts down)
+function facilities(works, lengths = {}, seen = new Map(), at = null, slots = {}) {
   const names = [...FACILITIES, ...new Set(works.map((w) => w.facility).filter((f) => !FACILITIES.includes(f)))];
   for (const f of [...seen.keys()]) if (!works.some((w) => w.state === 'run' && w.facility === f)) seen.delete(f);
   return names.map((facility) => {
@@ -87,7 +86,7 @@ function facilities(works, lengths = {}, seen = new Map(), at = null) {
     const waiting = queue.filter((w) => w.state === 'wait');
     const all = run && run.left != null && waiting.every((w) => w.left != null)
       ? run.left + waiting.reduce((n, w) => n + w.left, 0) : null;
-    return { facility, short: SHORT(facility), works: queue, done: queue.filter((w) => w.state === 'done').length,
+    return { facility, short: SHORT(facility), slots: slots[facility] ?? null, works: queue, done: queue.filter((w) => w.state === 'done').length,
       running: run ? 1 : 0, waiting: waiting.length, next: run?.left ?? null, all };
   });
 }
@@ -106,4 +105,4 @@ function cleanLengths(raw) {
   return out;
 }
 
-module.exports = { LIMIT, FACILITIES, SHORT, readWorks, learn, facilities, collectName, cleanLengths, key };
+module.exports = { FACILITIES, SHORT, readWorks, learn, facilities, collectName, cleanLengths, key };

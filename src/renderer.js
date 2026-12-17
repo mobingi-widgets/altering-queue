@@ -1,11 +1,10 @@
 'use strict';
-// the overlay page: the facilities (main.js's model.facilities as of readAt) drawn as rows of 7 queue slots (기본 보기)
+// the overlay page: the facilities (main.js's model.facilities as of readAt) drawn as rows of queue slots (기본 보기)
 // or one indicator each (요약 보기), in the chosen layout (배치: v 세로 · h 가로 · g 행렬); the running works count down
 // here between reads. A facility with finished works is a button: a click asks main.js to collect it.
 
 const api = window.alteringQueue;
 const $ = (id) => document.getElementById(id);
-const LIMIT = 7;
 const NS = 'http://www.w3.org/2000/svg';
 let state = { phase: 'loading', facilities: [], readAt: 0, summary: false, layout: 'v', collecting: null };
 let tipTarget = null;
@@ -37,6 +36,9 @@ const progressOf = (w, e) => {
   return Math.min(1, Math.max(0, (w.length - leftOf(w, e)) / w.length));
 };
 const icon = (name, size) => window.itemIcons.svg(name, '가공', size).replace('<svg ', '<svg class="ic" ');
+// a facility's slots as drawn: what the game holds there, or only its works while that is not read yet
+const room = (f) => Math.max(f.slots ?? 0, f.works.length);
+const count = (f) => (f.slots ? `${f.works.length}/${room(f)}` : `${f.works.length}건`);
 const canCollect = (f) => state.phase === 'ready' && f.done > 0 && !state.collecting;
 
 // ------------------------------------------------------------------ tooltips
@@ -48,7 +50,7 @@ function facilityTip(f) {
   if (f.all != null) rows.push(['모두 끝남', `${short(Math.max(0, f.all - e))} 뒤`]);
   const counts = new Map();
   for (const w of f.works) counts.set(w.name, (counts.get(w.name) ?? 0) + 1);
-  return { title: `${f.facility} · ${f.works.length}/${LIMIT}`, rows, queue: [...counts],
+  return { title: `${f.facility} · ${count(f)}`, rows, queue: [...counts],
     note: canCollect(f) ? `클릭하면 완료 ${f.done}건을 받습니다.` : '' };
 }
 function slotTip(f, w, i) {
@@ -108,7 +110,7 @@ function clickable(el, f) {
   el.onclick = () => { if (canCollect(f)) api.send('collect', f.facility); };
 }
 
-// 기본 보기: one row a facility - name · 7 slots · time to the running work's end
+// 기본 보기: one row a facility - name · its slots · time to the running work's end
 function row(f) {
   const el = document.createElement('div');
   el.className = 'fac tipm';
@@ -118,7 +120,7 @@ function row(f) {
   name.textContent = f.short;
   const slots = document.createElement('div');
   slots.className = 'slots';
-  for (let i = 0; i < Math.max(LIMIT, f.works.length); i++) slots.append(slot(f, f.works[i], i));
+  for (let i = 0; i < room(f); i++) slots.append(slot(f, f.works[i], i));
   const num = document.createElement('span');
   num.className = 'num';
   live.push((e) => { num.textContent = numText(f, e); });
@@ -148,7 +150,7 @@ function tile(f, vertical) {
   num.className = 'num';
   live.push((e) => {
     const time = numText(f, e);
-    num.textContent = state.collecting === f.facility ? time : f.works.length ? `${f.works.length}/${LIMIT}` + (time ? ` · ${time}` : '') : '—';
+    num.textContent = state.collecting === f.facility ? time : f.works.length ? count(f) + (time ? ` · ${time}` : '') : '—';
   });
   if (vertical) {
     const txt = document.createElement('div');
@@ -175,6 +177,8 @@ function render() {
   if (!list.hidden) {
     const layout = ['v', 'h', 'g'].includes(state.layout) ? state.layout : 'v';
     list.className = state.summary ? `sum ${layout}` : `list ${layout}`;
+    // every row as long as the longest one: the times stay in line (style.css --slots)
+    list.style.setProperty('--slots', `${Math.max(1, ...state.facilities.map(room)) * 28 - 2}px`);
     for (const f of state.facilities) list.append(state.summary ? tile(f, layout === 'v') : row(f));
   }
   tick();

@@ -1,7 +1,8 @@
 // connector.js - the game's AI connector (MabinogiMobile_CLI.exe), called straight from Node (no Python, nothing of the
-// workspace): the altering queues (get_altering_works) and collecting one facility (complete_altering_work).
-// - Only these two: ALLOWED - anything else, above all the paid execute_*, is refused here, before a process starts.
-//   Both are free.
+// workspace): the altering queues (get_altering_works), the works a facility can take (get_alterable_items - its slots,
+//   slots.js) and collecting one facility (complete_altering_work).
+// - Only these three: ALLOWED - anything else, above all the paid execute_*, is refused here, before a process starts.
+//   All are free.
 // - The exe: shared/findcli.js (MOBINGI_CLI, the registry's install folder, a running game's folder, Program Files (x86) on
 //   C: - F:, PATH - the same file as the other apps); a 'noexe' says where it looked.
 // - A body: ASCII as it is, anything else as base64:<utf-8> - Windows eats Korean in argv (the item names are Korean).
@@ -17,7 +18,7 @@ const { execFile } = require('node:child_process');
 const { readWorks } = require('./model');
 const cli = require('./shared/findcli');
 
-const ALLOWED = new Set(['get_altering_works', 'complete_altering_work']);
+const ALLOWED = new Set(['get_altering_works', 'get_alterable_items', 'complete_altering_work']);
 const LAST_PATH = () => path.join(process.env.LOCALAPPDATA || '', 'MabinogiMobileCLI', 'last-response.json');
 const READ_TIMEOUT = 20000;
 const COLLECT_TIMEOUT = 10 * 60 * 1000;      // a collect walks to the facility; the game itself answers by 9 minutes
@@ -75,6 +76,14 @@ async function works(run = (command, o) => runCli(command, o), { fresh = false }
   try { return readWorks(response); } catch (e) { throw fail('bad', e.message); }
 }
 
+// every 가공 work with whether it can be registered now -> the connector's rows
+async function alterables(run = (command, o) => runCli(command, o)) {
+  const response = await run('get_alterable_items', {});
+  const rows = Array.isArray(response) ? response : response?.items;
+  if (!Array.isArray(rows)) throw fail('bad', 'get_alterable_items 응답에 items가 없습니다');
+  return rows.filter((row) => row && typeof row.DisplayName === 'string');
+}
+
 // collect the facility that makes `name` (every finished work there) -> { ok: true, collected } |
 // { ok: false, code, kind?, message } (the game refused or stopped it - not thrown: the page says why) | throws (above)
 async function collect(name, run = (command, o) => runCli(command, o)) {
@@ -85,4 +94,4 @@ async function collect(name, run = (command, o) => runCli(command, o)) {
   return { ok: true, collected: r.collected ?? null };
 }
 
-module.exports = { works, collect, runCli, encodeBody, ALLOWED };
+module.exports = { works, alterables, collect, runCli, encodeBody, ALLOWED };

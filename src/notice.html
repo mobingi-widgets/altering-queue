@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="notice-version" content="1">
+<meta name="notice-version" content="2">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'sha256-1PKXk10vqcNDlfz2MQiZE/spAWYa3siael28NmywQy0='">
 <title>가공 대기열 — 이용 안내</title>
 <link rel="stylesheet" href="notice.css">
@@ -37,11 +37,11 @@
   <dl class="summary">
     <div>
       <dt>게임</dt>
-      <dd>게임 창의 위치·크기를 확인하고, AI 커넥터의 무료 명령 두 가지만 씁니다. <b>게임 파일·메모리·통신에는 접근하지 않고, 정령의 날개를 쓰는 명령은 보내지 않습니다.</b></dd>
+      <dd>게임 창의 위치·크기를 확인하고, AI 커넥터의 무료 명령 세 가지만 씁니다. <b>게임 파일·메모리·통신에는 접근하지 않고, 정령의 날개를 쓰는 명령은 보내지 않습니다.</b></dd>
     </div>
     <div>
       <dt>이 PC</dt>
-      <dd>설정·가공 시간·앱 로그(30일)를 이 PC에만 저장합니다. 읽은 대기열은 저장하지 않습니다.</dd>
+      <dd>설정·가공 시간·앱 로그(30일)를 이 PC에만 저장합니다. 읽은 대기열과 칸 수는 저장하지 않습니다.</dd>
     </div>
     <div>
       <dt>외부 연결</dt>
@@ -58,6 +58,7 @@
   <h2>AI 커넥터</h2>
   <ul>
     <li>앱을 켤 때, 10초마다, ☰ → <b>다시 읽기</b>를 누를 때 마비노기 모바일의 <code>MabinogiMobile_CLI.exe</code>로 가공 시설별 작업·상태·남은 시간(<code>get_altering_works</code>)을 읽습니다.</li>
+    <li>앱을 켤 때, 1시간마다, ☰ → <b>다시 읽기</b>를 누를 때 가공 목록(<code>get_alterable_items</code>)을 한 번 읽어, 시설마다 대기열이 몇 칸인지 알아냅니다. 읽지 못하면 5분 뒤에 다시 읽습니다.</li>
     <li>완료된 작업이 있는 시설을 누를 때만 그 시설에서 받습니다(<code>complete_altering_work</code>). 캐릭터가 시설까지 이동하며, 무료입니다. 잠긴 동안에는 누를 수 없습니다.</li>
     <li>게임 설정의 "MM AI 에이전트 활성화"가 켜져 있어야 동작하고, 꺼져 있으면 아무것도 하지 않습니다. 켜 둔 동안에는 이 읽기와 받기도 그 기능을 쓰는 것으로 봅니다.</li>
   </ul>
@@ -87,7 +88,7 @@
 
   <h2>에이전트 창구 — 이 앱에서</h2>
   <ul>
-    <li>에이전트는 마지막으로 읽은 가공 대기열을 보고, 다시 읽거나 완료된 시설에서 받을 수 있습니다(받기는 시설을 누른 것과 같음).</li>
+    <li>에이전트는 마지막으로 읽은 가공 대기열과 칸 수를 보고, 다시 읽거나 완료된 시설에서 받을 수 있습니다(받기는 시설을 누른 것과 같음).</li>
   </ul>
 
   <h2>다시 보기와 삭제</h2>
@@ -97,7 +98,7 @@
   </ul>
 </main>
 <footer>
-  <span class="ver">이용 안내 1판 · 2026-12-11</span>
+  <span class="ver">이용 안내 2판 · 2026-12-17</span>
   <span id="buttons"></span>
 </footer>
 <script src="notice.js"></script>

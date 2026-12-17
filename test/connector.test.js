@@ -3,7 +3,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { runCli, works, collect, encodeBody, ALLOWED } = require('../src/connector');
+const { runCli, works, alterables, collect, encodeBody, ALLOWED } = require('../src/connector');
 
 const fake = (answer, seen = []) => (file, argv, options, done) => {
   seen.push({ file, argv, options });
@@ -12,8 +12,8 @@ const fake = (answer, seen = []) => (file, argv, options, done) => {
 const ok = (body) => (done) => done(null, Buffer.from(JSON.stringify(body)));
 const base = { exe: 'C:\\x\\MabinogiMobile_CLI.exe', lastPath: 'C:\\nowhere\\last.json' };
 
-test('only the two free commands: anything else refused before a process starts', async () => {
-  assert.deepEqual([...ALLOWED].sort(), ['complete_altering_work', 'get_altering_works']);
+test('only the three free commands: anything else refused before a process starts', async () => {
+  assert.deepEqual([...ALLOWED].sort(), ['complete_altering_work', 'get_alterable_items', 'get_altering_works']);
   const seen = [];
   for (const command of ['execute_altering', 'execute_crafting', 'execute_gathering', 'get_items', 'write_chat']) {
     await assert.rejects(runCli(command, { ...base, execFileImpl: fake(ok({}), seen) }), (e) => e.status === 'refused');
@@ -29,6 +29,13 @@ test('a read: the works; fresh asks the host broker for a new one', async () => 
   await works(run, { fresh: true });
   assert.equal(seen[1].options.mobingiFresh, true);
   assert.deepEqual(seen[0].argv, ['get_altering_works']);
+});
+
+test('the works a facility can take: the rows; an odd answer throws', async () => {
+  const run = (answer) => (command, o) => runCli(command, { ...base, ...o, execFileImpl: fake(answer) });
+  const row = { DisplayName: '철괴', Alterable: false, Reason: 'queue_full' };
+  assert.deepEqual(await alterables(run(ok({ items: [row, { x: 1 }] }))), [row]);
+  await assert.rejects(alterables(run(ok({ rows: [] }))), (e) => e.status === 'bad');
 });
 
 test('failures: exit 5 off (with its reason), no exe, timeout, blocked, an odd answer', async () => {

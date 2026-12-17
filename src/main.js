@@ -25,6 +25,7 @@ const nogameLib = require('./shared/nogame');
 const autoreadLib = require('./autoread');
 const autostartLib = require('./shared/autostart');
 const model = require('./model');
+const { slotsOf } = require('./slots');
 const words = require('./words');
 const agentCommands = require('./agent-commands');
 const connector = require('./connector');
@@ -43,6 +44,8 @@ if (smoke) app.setPath('userData', path.dirname(smoke));
 // the window is the size of what it shows (the page measures it - 'size'): these until the first measure
 const FIRST = { width: 340, height: 300 };
 const READ_EVERY = 10;          // s between reads (user 12-11: 10 s - while locked, collects and new works in the game show sooner); the page counts down in between
+const SLOTS_EVERY = 3600000;   // ms between reads of how many works each facility holds (user 12-17: at the start, hourly, and with 다시 읽기)
+const SLOTS_RETRY = 300000;    // ... after one that failed
 const RETRY_MS = 3000;          // no_completed_work right after "finished": once more, quietly (the game catches up)
 const LAYOUTS = ['v', 'h', 'g'];
 const SCALE = { min: 70, max: 150, step: 10 };
@@ -66,6 +69,8 @@ let size = null;                            // the page's measure of what shows 
 let state = { phase: 'loading', works: [], updatedAt: 0, error: null };
 let lengths = {};                           // facility|product -> s, or a list (model.learn; lengths.json)
 const seen = new Map();                     // each facility's running work and its length (model.facilities)
+let slots = {};                             // facility -> how many works it holds (readSlots; not saved)
+let slotsNext = 0;                          // when to read them again (ms)
 let collecting = null;                      // the facility being collected (one at a time)
 let lockState = 'open';
 let readLog = null;
@@ -199,10 +204,25 @@ function place() {
 function message(window, payload) {
   if (window && !window.isDestroyed()) window.webContents.send('queue-state', payload);
 }
-const facilities = () => model.facilities(state.works, lengths, seen, state.updatedAt);
+const facilities = () => model.facilities(state.works, lengths, seen, state.updatedAt, slots);
 function publishState() {
   message(win, { phase: state.phase, error: state.error, readAt: state.updatedAt, facilities: facilities(), collecting,
     summary: cfg.summary === true, layout: cfg.layout, trim: cfg.lockSmall === true });
+}
+
+// how many works each facility holds (slots.js), after a good read of the queues when it is due: one free read. Quiet -
+// until it works the page shows the works alone; a facility it could not tell keeps what was known.
+async function readSlots(works) {
+  if (Date.now() < slotsNext) return;
+  slotsNext = Date.now() + SLOTS_RETRY;
+  try {
+    const found = slotsOf(await connector.alterables(), works);
+    slotsNext = Date.now() + SLOTS_EVERY;
+    slots = { ...slots, ...found };
+    publishState();
+  } catch (error) {
+    logLine('info', '시설별 대기열 칸 수를 읽지 못했습니다', `${error.status || 'bad'} · ${error.message}`);
+  }
 }
 
 // one read (autoread.js decides when): kind 'start' | 'auto' | 'unlock' | 'manual' | 'recover' | 'due' | 'collected'
@@ -232,6 +252,8 @@ async function refresh(kind) {
   }
   publishState();
   if (before.phase !== state.phase) updateTray();
+  if (kind === 'manual') slotsNext = 0;
+  if (result === 'ok') void readSlots(state.works);
   return result;
 }
 
@@ -529,7 +551,7 @@ else {
       await require('../test/smoke').run({ win, menu: () => menu?.window(), smoke, tip: tip.window, toast: toast.window, raise, lock,
         menuItems, menuAct, cfg: () => cfg,
         setGame: (next) => { game = next; place(); },
-        chooseFixture: (next) => { state = next; lengths = model.learn(lengths, next.works || []); publishState(); },
+        chooseFixture: (next) => { state = next; slots = next.slots ?? slots; lengths = model.learn(lengths, next.works || []); publishState(); },
         collect, setConnector: (fake) => Object.assign(connector, fake) });
       app.quit();
       return;
