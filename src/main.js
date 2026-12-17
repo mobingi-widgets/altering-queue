@@ -64,8 +64,8 @@ let overlayReady = false;
 let hidden = false;
 let size = null;                            // the page's measure of what shows (CSS px)
 let state = { phase: 'loading', works: [], updatedAt: 0, error: null };
-let lengths = {};                           // facility|product -> s (model.learn; lengths.json)
-const firstSeen = new Map();                // running works with no known length (model.facilities)
+let lengths = {};                           // facility|product -> s, or a list (model.learn; lengths.json)
+const seen = new Map();                     // each facility's running work and its length (model.facilities)
 let collecting = null;                      // the facility being collected (one at a time)
 let lockState = 'open';
 let readLog = null;
@@ -199,7 +199,7 @@ function place() {
 function message(window, payload) {
   if (window && !window.isDestroyed()) window.webContents.send('queue-state', payload);
 }
-const facilities = () => model.facilities(state.works, lengths, firstSeen);
+const facilities = () => model.facilities(state.works, lengths, seen, state.updatedAt);
 function publishState() {
   message(win, { phase: state.phase, error: state.error, readAt: state.updatedAt, facilities: facilities(), collecting,
     summary: cfg.summary === true, layout: cfg.layout, trim: cfg.lockSmall === true });

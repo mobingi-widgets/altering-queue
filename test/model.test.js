@@ -66,6 +66,30 @@ test('lengths: a running work never seen waiting - what it had left when first s
   assert.equal(longer.works[0].length, 500);
 });
 
+test('lengths: 대량 가공 of the same name - both kept, each ring by its own (season 3)', () => {
+  const WOOD = '목재 가공 시설';
+  const read = (...works) => m.readWorks({ works });
+  const ring = (works, lengths, seen, at) => m.facilities(works, lengths, seen, at)[1].works.find((w) => w.state === 'run').length;
+  const seen = new Map();
+  let works = read(work('목재', WOOD, 'InProgress', 20), work('목재', WOOD, 'NotStarted', 675), work('목재', WOOD, 'NotStarted', 45));
+  let lengths = m.learn({ [`${WOOD}|목재`]: 45 }, works);
+  assert.deepEqual(lengths, { [`${WOOD}|목재`]: [675, 45] });
+  assert.equal(m.learn(lengths, works), lengths);
+  const row = m.facilities(works, lengths, seen, 1000)[1].works;
+  assert.deepEqual(row.map((w) => w.length), [20, 675, 45]);      // the running one could be either: never ahead of the game
+  // the 대량 one starts: the length it had waiting, kept to its end though 45 fits too by then
+  works = read(work('목재', WOOD, 'InProgress', 670), work('목재', WOOD, 'NotStarted', 45));
+  assert.equal(ring(works, lengths, seen, 26000), 675);
+  works = read(work('목재', WOOD, 'InProgress', 30), work('목재', WOOD, 'NotStarted', 45));
+  assert.equal(ring(works, lengths, seen, 666000), 675);
+  // the normal one after it
+  works = read(work('목재', WOOD, 'InProgress', 25));
+  assert.equal(ring(works, lengths, seen, 716000), 45);
+  // the PC slept: another work of the name runs by now - not the one seen before
+  works = read(work('목재', WOOD, 'InProgress', 12));
+  assert.equal(ring(works, lengths, seen, 9000000), 12);
+});
+
 test('collectName: a finished work at that facility (the game collects every finished one there)', () => {
   const works = m.readWorks(response);
   assert.equal(m.collectName('금속 가공 시설', works), '철괴');
@@ -74,5 +98,6 @@ test('collectName: a finished work at that facility (the game collects every fin
 
 test('cleanLengths: only facility|product -> whole seconds within a week', () => {
   assert.deepEqual(m.cleanLengths({ '금속 가공 시설|강철괴': 300, bad: 3, '가|나': -1, '다|라': 1.5, '마|바': 9e9 }), { '금속 가공 시설|강철괴': 300 });
+  assert.deepEqual(m.cleanLengths({ '가|나': [675, 45], '다|라': [300], '마|바': ['x', -1] }), { '가|나': [675, 45], '다|라': 300 });
   assert.deepEqual(m.cleanLengths(null), {});
 });

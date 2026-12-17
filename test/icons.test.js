@@ -4,6 +4,8 @@
 // The bracket picks nothing — the picture is the product's (1.0.1: these showed blank or the default colour).
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
 const icons = require('../src/item-icons.js');
 
 const BRACKETED = [
@@ -29,4 +31,14 @@ test('the crystals keep their own colours', () => {
 test('names without brackets are unchanged', () => {
   assert.strictEqual(icons.iconOf('강철괴', '가공').g, 'ingot');
   assert.strictEqual(icons.iconOf('철괴', '가공').g, 'ingot');
+});
+
+// item-icons.js is one file in three apps. Compared only when the other apps' folders lie beside this one.
+test('item-icons.js is the same file as in the other apps', () => {
+  const text = (file) => fs.readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
+  const own = text(path.join(__dirname, '..', 'src', 'item-icons.js'));
+  for (const other of ['relentless-automation', 'homework-helper', 'altering-queue']) {
+    const file = path.join(__dirname, '..', '..', other, 'src', 'item-icons.js');
+    if (fs.existsSync(file)) assert.ok(text(file) === own, `${other}/src/item-icons.js differs: copy one over the others`);
+  }
 });
